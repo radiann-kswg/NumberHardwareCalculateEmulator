@@ -1,5 +1,6 @@
 // 正本のモデル (canon/) を動かして期待値を作る。使い方: node tools/make-expected.mjs
-// 出力はコミットする。アプリの実行とテストに Node.js は要らない。
+// --check で正本の参照と生成済みの値を照合する（書き込みなし）。
+// 出力はコミットする。アプリの実行と EditMode テストに Node.js は要らない。
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -9,12 +10,18 @@ import { encode, add8, mul8 } from '../canon/structure/model/gates.mjs';
 
 assert(!process.env.BLUEPRINT_STRUCTURE_DIR, 'BLUEPRINT_STRUCTURE_DIR を外す。固定した版と別のモデルを読んでしまう');
 const root = new URL('../', import.meta.url);
+const check = process.argv[2] === '--check';
+assert(process.argv.length === (check ? 3 : 2), 'usage: node tools/make-expected.mjs [--check]');
 const sha = dir => {
   const cwd = new URL(dir, root);
   assert.equal(execFileSync('git', ['status', '--porcelain'], { cwd }).toString(), '', dir + ' に変更がある');
   return execFileSync('git', ['rev-parse', 'HEAD'], { cwd }).toString().trim();
 };
 const canon = { processor: sha('canon/'), structure: sha('canon/structure/') };
+// サブモジュール内が clean でも、親の記録と違うコミットに移っている場合がある。
+const pinned = (cwd, ref) => execFileSync('git', ['rev-parse', ref], { cwd, encoding: 'utf8' }).trim();
+assert.equal(canon.processor, pinned(root, ':canon'), 'canon の参照がインデックスと違う');
+assert.equal(canon.structure, pinned(new URL('canon/', root), 'HEAD:structure'), 'structure の参照が Processor と違う');
 const load = name => JSON.parse(readFileSync(new URL('canon/examples/board-' + name + '.json', root))).tiles;
 const constants = (tiles, values) => tiles.map(t => t[0] in values ? [t[0], t[1], t[2], values[t[0]]] : t);
 
@@ -25,9 +32,13 @@ function solve(tiles) {
     return { links, signals: Object.fromEntries(run(rows)) };
   } catch { return null; }
 }
-const write = (path, head, lists) => writeFileSync(new URL(path, root),
-  '{\n' + [...Object.entries(head).map(([k, v]) => `"${k}": ${JSON.stringify(v)}`),
-    ...Object.entries(lists).map(([k, v]) => `"${k}": [\n${v.map(x => JSON.stringify(x)).join(',\n')}\n]`)].join(',\n') + '\n}\n');
+function write(path, head, lists) {
+  const file = new URL(path, root);
+  const text = '{\n' + [...Object.entries(head).map(([k, v]) => `"${k}": ${JSON.stringify(v)}`),
+    ...Object.entries(lists).map(([k, v]) => `"${k}": [\n${v.map(x => JSON.stringify(x)).join(',\n')}\n]`)].join(',\n') + '\n}\n';
+  if (check) assert(readFileSync(file, 'utf8') === text, path + ' が正本の計算と違う');
+  else writeFileSync(file, text);
+}
 
 // 付属の盤 5 枚と、定数だけを替えた 3 枚 (T2)
 const boards = [
