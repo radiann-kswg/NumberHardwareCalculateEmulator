@@ -1,0 +1,15 @@
+{
+"version": "test-x1",
+"columns": 4,
+"rows": 3,
+"kinds": {
+"CONST8": {"w": 1, "h": 1, "provisional": false, "ports": [["Y", "out", 0, 0, "N"]]},
+"ADD8": {"w": 2, "h": 2, "provisional": false, "ports": [["Y", "out", 1, 0, "N"], ["A", "in", 1, 1, "S"], ["B", "in", 0, 1, "W"]]},
+"MUL8": {"w": 1, "h": 1, "provisional": false, "ports": [["Y", "out", 0, 0, "N"], ["A", "in", 0, 0, "S"], ["B", "in", 0, 0, "W"]]},
+"SPLIT": {"w": 1, "h": 1, "provisional": false, "ports": [["Y1", "out", 0, 0, "N"], ["A", "in", 0, 0, "S"], ["Y2", "out", 0, 0, "W"]]},
+"WIRE": {"w": 1, "h": 1, "provisional": true, "ports": [["Y", "out", 0, 0, "N"], ["A", "in", 0, 0, "S"]]},
+"LEFT": {"w": 1, "h": 1, "provisional": true, "ports": [["Y", "out", 0, 0, "N"], ["A", "in", 0, 0, "W"]]},
+"RIGHT": {"w": 1, "h": 1, "provisional": true, "ports": [["Y", "out", 0, 0, "N"], ["A", "in", 0, 0, "E"]]},
+"DISPLAY16": {"w": 1, "h": 1, "provisional": false, "ports": [["A", "in", 0, 0, "S"]]}
+}
+}
