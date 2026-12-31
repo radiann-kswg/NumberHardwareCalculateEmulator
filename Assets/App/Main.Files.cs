@@ -51,7 +51,8 @@ namespace NumberHardware
             root.Q<Button>("export").clicked += () => { if (Download("tiles.json", BoardFile.Export(editor.Tiles))) kept = editor.Tiles; };
             root.Q<Button>("open").clicked += () => BoardChoose(gameObject.name);
             root.Q<Button>("discard").clicked += Resume;
-            root.Q<Button>("recover").clicked += () => { if (Download("recovery.json", null)) Resume(); };
+            // 保存先の選択を取り消されても分からないので、書き出しただけでは元の内容を手放さない
+            root.Q<Button>("recover").clicked += () => { if (Download("recovery.json", null)) root.Q<Label>("reason").text = "自動保存を停止中。書き出したファイルを確かめてから「捨てる」を選ぶ"; };
             root.Q<Button>("license").clicked += () => Show(root.Q("licensePanel"), true);
             root.Q<Button>("closeLicense").clicked += () => Show(root.Q("licensePanel"), false);
             root.Q<Label>("licenseText").text = Resources.Load<TextAsset>("NotoSansJP-OFL").text;

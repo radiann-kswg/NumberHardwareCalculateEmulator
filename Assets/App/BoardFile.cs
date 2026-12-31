@@ -119,7 +119,7 @@ namespace NumberHardware
     {
         readonly Func<string> load;
         readonly Action<string> store;
-        /// <summary>読めなかった内容。利用者が捨てるか書き出すまで残す。</summary>
+        /// <summary>読めなかった内容。利用者が捨てるまで残す。</summary>
         public string Unreadable { get; private set; }
 
         public Autosave(Func<string> load, Action<string> store) { this.load = load; this.store = store; }
@@ -136,7 +136,7 @@ namespace NumberHardware
 
         public void Store(IEnumerable<Tile> tiles, string shapes) { if (Unreadable == null) store(BoardFile.Save(tiles, shapes)); }
 
-        /// <summary>利用者が「捨てる」か「そのまま書き出す」を選んだ後に呼ぶ。</summary>
+        /// <summary>利用者が「捨てる」を選んだ後に呼ぶ。</summary>
         public void Release() => Unreadable = null;
     }
 }
