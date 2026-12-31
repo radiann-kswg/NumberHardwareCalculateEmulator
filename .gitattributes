@@ -1,0 +1,17 @@
+* text=auto
+
+# Unity の YAML / JSON と、写しの照合をする文書は LF に固定する
+*.unity    text eol=lf
+*.asset    text eol=lf
+*.prefab   text eol=lf
+*.mat      text eol=lf
+*.meta     text eol=lf
+*.asmdef   text eol=lf
+*.json     text eol=lf
+*.md       text eol=lf
+*.cs       text diff=csharp
+
+# Git LFS は使わない。GitHub Pages は LFS のファイルを配信できない
+*.png      binary
+*.ttf      binary
+*.otf      binary
