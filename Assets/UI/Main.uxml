@@ -7,6 +7,15 @@
             <ui:DropdownField name="samples" class="samples" />
             <ui:Button name="undo" text="元に戻す" class="button" />
             <ui:Button name="redo" text="やり直す" class="button" />
+            <ui:Button name="open" text="開く" class="button" />
+            <ui:Button name="save" text="保存" class="button" />
+            <ui:Button name="export" text="正本形式で保存" class="button" />
+            <ui:Button name="license" text="フォント" class="button" />
+        </ui:VisualElement>
+        <ui:VisualElement name="recovery" class="bar" style="display: none;">
+            <ui:Label name="reason" class="status__message status__state--bad" enable-rich-text="false" />
+            <ui:Button name="recover" text="そのまま書き出す" class="button" />
+            <ui:Button name="discard" text="捨てる" class="button" />
         </ui:VisualElement>
         <ui:VisualElement class="body">
             <ui:VisualElement name="palette" class="palette" />
@@ -25,12 +34,17 @@
                 </ui:VisualElement>
                 <ui:Label name="faultsTitle" text="つなぎの誤り" class="detail__heading" />
                 <ui:ScrollView name="faults" class="detail__faults" />
+                <ui:Label name="storage" class="kind__note" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement class="bar status">
             <ui:Label name="state" class="status__state" />
-            <ui:Label name="message" class="status__message" />
+            <ui:Label name="message" class="status__message" enable-rich-text="false" />
             <ui:Label text="論理モデル。電圧・遅延・接点は再現しない。" />
+        </ui:VisualElement>
+        <ui:VisualElement name="licensePanel" style="position: absolute; left: 10%; right: 10%; top: 10%; bottom: 10%; background-color: white; display: none; padding: 24px; border-width: 2px; border-color: #1F5C99;">
+            <ui:Button name="closeLicense" text="Noto Sans JP ・ SIL Open Font License 1.1　　閉じる" class="button" />
+            <ui:ScrollView><ui:Label name="licenseText" style="white-space: normal;" /></ui:ScrollView>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -9,7 +9,7 @@ namespace NumberHardware
 {
     /// <summary>画面。操作を編集へ渡し、変わるたびに盤の全体を評価して描き直す。</summary>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class Main : MonoBehaviour
+    public sealed partial class Main : MonoBehaviour
     {
         static readonly (Kind kind, string note)[] Palette =
         {
@@ -69,7 +69,7 @@ namespace NumberHardware
                 samples.SetValueWithoutNotify(SampleTitle);
                 Open(Sample(Samples.First(s => s.label == e.newValue).name));
             });
-            Open(Sample("board-pair"));
+            StartFiles();
         }
 
         static Tile[] Sample(string name)
@@ -78,9 +78,10 @@ namespace NumberHardware
             return BoardFile.ReadTiles((JArray)all.First(b => (string)b["name"] == name)["tiles"]);
         }
 
-        void Open(Tile[] tiles)
+        void Open(Tile[] tiles, string version = null)
         {
             editor.Open(tiles);
+            warning = version != null && version != editor.Shapes.Version ? "形の表の版が違うため、今の表で再検査" : "";
             cursor = tiles.Length > 0 ? tiles[0].At : default;
             armed = null;
             Refresh();
@@ -112,7 +113,8 @@ namespace NumberHardware
             foreach (var pair in kinds) pair.Value.EnableInClassList("kind--armed", armed == pair.Key);
             root.Q<Button>("undo").SetEnabled(editor.CanUndo);
             root.Q<Button>("redo").SetEnabled(editor.CanRedo);
-            message.text = text;
+            message.text = text == "" ? warning : text;
+            SaveChanges();
 
             var state = root.Q<Label>("state");
             state.text = result.IsValid ? "○ つなぎの誤りなし" : $"× つなぎの誤り {result.Diagnostics.Count} 件（値は出さない）";
@@ -121,7 +123,12 @@ namespace NumberHardware
             var faults = root.Q<ScrollView>("faults");
             Show(root.Q("faultsTitle"), !result.IsValid);
             faults.Clear();
-            foreach (var d in result.Diagnostics) faults.Add(Styled(new Label(Display.Message(d)), "detail__fault"));
+            foreach (var d in result.Diagnostics)
+            {
+                if (d.Reason == Reason.OffBoard && d.At is Cell at)
+                    faults.Add(Styled(new Button(() => { cursor = at; Refresh(); }) { text = Display.Message(d) + "（選ぶ）" }, "detail__fault"));
+                else faults.Add(Styled(new Label(Display.Message(d)), "detail__fault"));
+            }
 
             Show(root.Q("valueRow"), selected?.Kind == Kind.CONST8);
             Show(root.Q("actions"), selected.HasValue);

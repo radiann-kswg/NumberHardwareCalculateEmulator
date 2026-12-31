@@ -50,7 +50,7 @@
 .kind--armed:hover, .kind--armed:focus { background-color: rgb(31, 92, 153); }
 .kind__note { font-size: 12px; }
 
-.board { flex-grow: 1; margin: 6px 14px 10px 14px; }
+.board { flex-grow: 1; margin: 6px 14px 10px 14px; overflow: hidden; }
 .axis { position: absolute; -unity-text-align: middle-center; color: rgb(75, 97, 122); }
 .cell { position: absolute; border-width: 1px; border-color: rgb(160, 180, 201); border-radius: 4px; }
 .cell:hover { background-color: rgb(241, 247, 252); }
