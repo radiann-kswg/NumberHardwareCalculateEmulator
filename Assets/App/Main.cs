@@ -37,7 +37,13 @@ namespace NumberHardware
         {
             root = GetComponent<UIDocument>().rootVisualElement;
             var table = Resources.Load<TextAsset>("shapes").text;
-            if (wide) table = System.Text.RegularExpressions.Regex.Replace(table, "\"columns\": \\d+,(\\s*)\"rows\": \\d+", "\"columns\": 8,$1\"rows\": 7");
+            if (wide)
+            {
+                var sheet = JObject.Parse(table);
+                sheet["columns"] = 8;
+                sheet["rows"] = 7;
+                table = sheet.ToString();
+            }
             editor = new BoardEditor(Shapes.Parse(table));
             if (wide) root.Q<Label>("name").text += "（試験用の 8×7）";
             message = root.Q<Label>("message");
