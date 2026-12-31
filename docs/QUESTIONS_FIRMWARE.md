@@ -21,7 +21,7 @@
 
 ```
 A1 DISPLAY16 W / B1 ADD8 W / C1 SPLIT W / D1 CONST8 W 5
-B2 配線タイル / C2 MUL8 E（C2・D2 を占める）
+B2 配線タイル / C2 MUL8 E（C2・C3 を占める）
 A3 CONST8 E 3 / B3 SPLIT E / D3 DISPLAY16 E
 ```
 
