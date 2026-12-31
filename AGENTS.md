@@ -1,6 +1,6 @@
 # AGENTS.md
 
-NumHwCP8x2 の論理モデルを Web ブラウザで動かす Unity アプリ。現在は空のプロジェクトと要件定義だけで、エミュレータは未実装。
+NumHwCP8x2 の論理モデルを Web ブラウザで動かす Unity アプリ。版 1（8x2 の盤）を実装中。
 
 作業を始める前に [SOUL.md](SOUL.md) と [要件定義](docs/REQUIREMENTS.md) を読む。
 
@@ -31,5 +31,7 @@ NumHwCP8x2 の論理モデルを Web ブラウザで動かす Unity アプリ。
 - ビルドの出力はコミットしない。Git LFS は使わない。
 
 ## 確認
+
+テストは `bash tools/unity.sh test`、Web ビルドは `bash tools/unity.sh build`。`canon/` は正本の写しで、中を編集しない。
 
 変更後は Unity のコンパイルエラーとテストを確かめる。Editor・Web ビルド・公開したページのどこまで確かめたかを分けて報告する。

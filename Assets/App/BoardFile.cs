@@ -47,10 +47,12 @@ namespace NumberHardware
                 if (!(root is JObject board)) throw new FormatException("盤が無い");
                 Fields(board, "盤", "tiles");
                 if (!(board["tiles"] is JArray tiles)) throw new FormatException("tiles が配列でない");
-                return new Opened(tiles.Select(ReadTile).ToArray(), shapes, null);
+                return new Opened(ReadTiles(tiles), shapes, null);
             }
             catch (FormatException e) { return new Opened(null, null, e.Message); }
         }
+
+        public static Tile[] ReadTiles(JArray tiles) => tiles.Select(ReadTile).ToArray();
 
         static JToken Parse(string text)
         {

@@ -1,0 +1,36 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Main.uss" />
+    <ui:VisualElement name="screen" class="screen">
+        <ui:VisualElement class="bar">
+            <ui:Label text="NumHwCP8x2 エミュレータ" class="title" />
+            <ui:Button name="clear" text="新しい盤" class="button" />
+            <ui:DropdownField name="samples" class="samples" />
+            <ui:Button name="undo" text="元に戻す" class="button" />
+            <ui:Button name="redo" text="やり直す" class="button" />
+        </ui:VisualElement>
+        <ui:VisualElement class="body">
+            <ui:VisualElement name="palette" class="palette" />
+            <ui:VisualElement name="board" class="board" />
+            <ui:VisualElement name="detail" class="detail">
+                <ui:Label name="title" class="detail__title" />
+                <ui:VisualElement name="valueRow" class="detail__row">
+                    <ui:Label text="値" class="detail__label" />
+                    <ui:TextField name="value" class="value" is-delayed="true" max-length="5" />
+                </ui:VisualElement>
+                <ui:VisualElement name="ports" />
+                <ui:VisualElement name="actions" class="detail__actions">
+                    <ui:Button name="left" text="左へ回す" class="button" />
+                    <ui:Button name="right" text="右へ回す" class="button" />
+                    <ui:Button name="remove" text="消す" class="button" />
+                </ui:VisualElement>
+                <ui:Label name="faultsTitle" text="つなぎの誤り" class="detail__heading" />
+                <ui:ScrollView name="faults" class="detail__faults" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="bar status">
+            <ui:Label name="state" class="status__state" />
+            <ui:Label name="message" class="status__message" />
+            <ui:Label text="論理モデル。電圧・遅延・接点は再現しない。" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
