@@ -53,11 +53,14 @@ async function check(channel, url) {
     await chromium.launch({ channel, args: ['--enable-unsafe-swiftshader'] });
   try {
     const page = await browser.newPage();
-    const errors = [];
+    const errors = [], results = [];
     page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('console', m => {
+      if (m.type() === 'error') errors.push(m.text());
+      if (m.text().includes('SELFTEST  ')) results.push(m.text().trim());
+    });
     page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
-    await page.goto(url);
+    await page.goto(url + '?selftest');
     await page.locator('#loading').waitFor({ state: 'hidden', timeout: 90000 });
     for (const [width, height] of [[1280, 720], [1920, 1080]]) {
       await page.setViewportSize({ width, height });
@@ -71,6 +74,9 @@ async function check(channel, url) {
       assert(visible, '画面が単色のまま。' + file);
       console.log(channel, browser.version(), file);
     }
+    assert.equal(results.length, 1, '自己診断が1回だけ実行されること');
+    assert.match(results[0], /SELFTEST  ADD8 65536 \(OV 16384\)  MUL8 65536 \(OV 62463\)  盤 8  不一致 0(?:\s|$)/);
+    console.log(channel, results[0]);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
