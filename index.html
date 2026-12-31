@@ -15,7 +15,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color:
 <body>
 <canvas id="canvas" tabindex="0"></canvas>
 <div id="loading" role="status">読み込み中</div>
-<script src="Build/ad6ce6d28dd49f6c596c4126073b8159.loader.js"></script>
+<script src="Build/b8a92ebce7993ba66b2564fefb6ad9d5.loader.js"></script>
 <script>
 const loading = document.getElementById('loading'), canvas = document.getElementById('canvas');
 // 画面のボタンは canvas の中にあるので、Tab で canvas の外へ出さない。ブラウザへ移るには F6 か Ctrl+L を使える
@@ -23,9 +23,9 @@ canvas.addEventListener('keydown', e => { if (e.key === 'Tab') e.preventDefault(
 const fail = reason => { loading.hidden = false; loading.style.display = ''; loading.textContent = '開始できない: ' + reason; };
 if (typeof createUnityInstance === 'undefined') fail('ファイルを読み込めない。ページを再読み込みする');
 else createUnityInstance(canvas, {
-  dataUrl: 'Build/73119591f57d2e367236bfa0bb443307.data',
+  dataUrl: 'Build/a9006e07345ee1df34a959c148be68cf.data',
   frameworkUrl: 'Build/2b3991d2d449bcb198687eddbc719295.framework.js',
-  codeUrl: 'Build/b051153bbbdd00cae567153601a5cd2a.wasm',
+  codeUrl: 'Build/dc77b4b39d09e1650bfb339e5648287d.wasm',
   companyName: "RadianN_kswg",
   productName: "NumberHardwareCalculateEmulator",
   productVersion: "1.0",
