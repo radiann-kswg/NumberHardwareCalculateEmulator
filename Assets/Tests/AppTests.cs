@@ -28,6 +28,37 @@ namespace NumberHardware
         }
 
         [Test]
+        public void T7_SavedShapeVersionIsText()
+        {
+            const string oldVersion = "2026-12-31T00:00:00";
+            var tiles = Board("board-pair");
+            var json = System.IO.File.ReadAllText("Assets/Resources/shapes.json").Replace("\"1\"", "\"" + oldVersion + "\"");
+            var opened = BoardFile.Open(BoardFile.Save(tiles, Shapes.Parse(json).Version));
+            Assert.That(opened.Shapes, Is.EqualTo(oldVersion));
+            Assert.That(opened.Tiles, Is.EqualTo(tiles));
+            Assert.That(Evaluation.Of(opened.Tiles, X4).Diagnostics.Text(), Does.Contain("D2 Overlap"));
+        }
+
+        [Test]
+        public void T7_LargeImportedBoardCanBeSavedAgain()
+        {
+            // 同じますに重なるタイルも、構成エラーのまま保存できる。
+            var rows = Enumerable.Repeat("[\"A1\",\"WIRE\",\"N\"]", 5400);
+            var opened = BoardFile.Open("{\"tiles\":[" + string.Join(",", rows) + "]}");
+            Assert.That(opened.Error, Is.Null);
+            var restored = BoardFile.Open(BoardFile.Save(opened.Tiles, "1"));
+            Assert.That(restored.Tiles, Is.EqualTo(opened.Tiles));
+        }
+
+        [Test]
+        public void T7_StandardJsonEscapesAndNegativeZero()
+        {
+            var opened = BoardFile.Open("{\"tiles\":[[\"\\u00411\",\"CONST8\",\"E\",-0]]}");
+            Assert.That(opened.Error, Is.Null);
+            Assert.That(opened.Tiles, Is.EqualTo(Tiles("A1 CONST8 E 0")));
+        }
+
+        [Test]
         public void T7_RoundTrip()
         {
             Assert.That((string)Boards["canon"]["processor"], Does.StartWith(BoardFile.Source));
@@ -53,6 +84,10 @@ namespace NumberHardware
         [TestCase("{\"tiles\":[")]
         [TestCase("{\"tiles\":[]} x")]
         [TestCase("{tiles:[]}")]
+        [TestCase("{\"tiles\":[[\"A1\",\"CONST8\",\"E\",01]]}")]
+        [TestCase("{\"tiles\":[[\"A1\",\"CONST8\",\"E\",0x7f]]}")]
+        [TestCase("{\"tiles\":[[\"A1\",\"CONST8\",\"E\",1, ]]}")]
+        [TestCase("{\"tiles\":[[\"A1\",\"WIRE\",\"E\"],\n]}")]
         [TestCase("{\"tiles\":[],}")]
         [TestCase("{\"tiles\":[/* */]}")]
         [TestCase("[]")]
@@ -92,17 +127,18 @@ namespace NumberHardware
             Assert.That(opened.Tiles, Is.Null);
         }
 
-        [Test]
-        public void T7_AutosaveKeepsUnreadable()
+        [TestCase("{broken")]
+        [TestCase("")]
+        public void T7_AutosaveKeepsUnreadable(string original)
         {
-            string kept = "{broken";
+            string kept = original;
             var auto = new Autosave(() => kept, text => kept = text);
             var opened = auto.Start();
             Assert.That(opened.Error, Is.Not.Null);
             Assert.That(opened.Tiles, Is.Empty);
             auto.Store(Board("board-add"), "1");
-            Assert.That(kept, Is.EqualTo("{broken"));
-            Assert.That(auto.Unreadable, Is.EqualTo("{broken"));
+            Assert.That(kept, Is.EqualTo(original));
+            Assert.That(auto.Unreadable, Is.EqualTo(original));
             auto.Release();
             auto.Store(Board("board-add"), "old");
             var again = new Autosave(() => kept, text => kept = text).Start();

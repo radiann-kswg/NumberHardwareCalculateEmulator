@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
-using System.Text;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -25,13 +26,14 @@ namespace NumberHardware
             $"{{\"format\":{Format},\"source\":\"{Source}\",\"shapes\":{JsonConvert.ToString(shapes)},\"board\":{Export(tiles)}}}\n";
 
         /// <summary>正本形式だけの書き出し。</summary>
-        public static string Export(IEnumerable<Tile> tiles) => "{\"tiles\":[\n" + string.Join(",\n", tiles.Select(t =>
-            $"[\"{t.At}\",\"{t.Kind}\",\"{t.Facing}\"{(t.Kind == Kind.CONST8 ? "," + t.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")}]")) + "\n]}";
+        public static string Export(IEnumerable<Tile> tiles) => "{\"tiles\":[" + string.Join(",", tiles.Select(t =>
+            $"[\"{t.At}\",\"{t.Kind}\",\"{t.Facing}\"{(t.Kind == Kind.CONST8 ? "," + t.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")}]")) + "]}";
 
         public static Opened Open(string text)
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(text)) throw new FormatException("ファイルが空");
                 if (text.Length > MaxLength) throw new FormatException("ファイルが大きすぎる");
                 var root = Parse(text);
                 string shapes = null;
@@ -47,29 +49,39 @@ namespace NumberHardware
                 if (!(root is JObject board)) throw new FormatException("盤が無い");
                 Fields(board, "盤", "tiles");
                 if (!(board["tiles"] is JArray tiles)) throw new FormatException("tiles が配列でない");
-                return new Opened(ReadTiles(tiles), shapes, null);
+                var items = ReadTiles(tiles);
+                // 上限付近の正本形式でも、保存用の外枠を付けた後に再読込できること。
+                if (text.Length > MaxLength - 256 && Save(items, shapes ?? "1").Length > MaxLength)
+                    throw new FormatException("保存形式にするとファイルが大きすぎる");
+                return new Opened(items, shapes, null);
             }
             catch (FormatException e) { return new Opened(null, null, e.Message); }
         }
 
         public static Tile[] ReadTiles(JArray tiles) => tiles.Select(ReadTile).ToArray();
 
+        // 保存形式に現れるのは JSON の構造記号・文字列・整数だけ。
+        // Json.NET の拡張構文を除き、正規のエスケープや -0 はそのまま読ませる。
+        static readonly Regex Token = new Regex(
+            @"\G(?:[ \t\r\n]+|[{}\[\]:]|,(?![ \t\r\n]*[}\]])|-?(?:0|[1-9][0-9]*)(?![0-9])|""(?>[^""\\\x00-\x1f]+|\\(?:[""\\/bfnrt]|u[0-9A-Fa-f]{4}))*"")");
+
         static JToken Parse(string text)
         {
-            JToken root;
-            try { root = JToken.Parse(text, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error }); }
-            catch (JsonException) { throw new FormatException("JSON として読めない"); }
-            // Newtonsoft は引用符なしの名前・余分なカンマ・注釈も通す。書き直したものと比べて断る。
-            var packed = new StringBuilder();
-            bool inside = false;
-            for (int i = 0; i < text.Length; i++)
+            for (int i = 0; i < text.Length;)
             {
-                char c = text[i];
-                if (c == '"' && (i == 0 || text[i - 1] != '\\')) inside = !inside;
-                if (inside || (c != ' ' && c != '\t' && c != '\r' && c != '\n')) packed.Append(c);
+                var token = Token.Match(text, i);
+                if (!token.Success) throw new FormatException("JSON の書き方が決まりに合わない");
+                i += token.Length;
             }
-            if (packed.ToString() != root.ToString(Formatting.None)) throw new FormatException("JSON の書き方が決まりに合わない");
-            return root;
+            try
+            {
+                // ISO 日時と同じ綴りの版も、文字列として照合する。
+                using var reader = new JsonTextReader(new StringReader(text)) { DateParseHandling = DateParseHandling.None };
+                var root = JToken.Load(reader, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
+                if (reader.Read()) throw new FormatException("JSON の後に余分な内容がある");
+                return root;
+            }
+            catch (JsonException) { throw new FormatException("JSON として読めない"); }
         }
 
         static void Fields(JObject item, string what, params string[] names)
@@ -115,7 +127,7 @@ namespace NumberHardware
         public Opened Start()
         {
             string text = load();
-            if (string.IsNullOrEmpty(text)) return new Opened(Array.Empty<Tile>(), null, null);
+            if (text == null) return new Opened(Array.Empty<Tile>(), null, null);
             var opened = BoardFile.Open(text);
             if (opened.Error == null) return opened;
             Unreadable = text;

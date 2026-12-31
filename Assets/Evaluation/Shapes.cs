@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace NumberHardware
@@ -67,7 +69,13 @@ namespace NumberHardware
         /// <summary>表を読んで検査する。通らなければ理由つきの FormatException。</summary>
         public static Shapes Parse(string json)
         {
-            try { return Read(JObject.Parse(json, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error })); }
+            try
+            {
+                using var reader = new JsonTextReader(new StringReader(json)) { DateParseHandling = DateParseHandling.None };
+                var root = JObject.Load(reader, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
+                Require(!reader.Read(), "表の後に余分な内容がある");
+                return Read(root);
+            }
             catch (Exception e) when (!(e is FormatException)) { throw new FormatException("形の表を読めない: " + e.Message, e); }
         }
 
