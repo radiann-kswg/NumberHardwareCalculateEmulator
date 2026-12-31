@@ -20,7 +20,7 @@ NumHwCP8x2 の論理モデルを Web ブラウザで動かす Unity アプリ。
 - 描画は Built-in、画面は UI Toolkit。URP は、立体の見た目が要ると決まるまで入れない。
 - パッケージは使うものだけを `Packages/manifest.json` に足す。
 - ビルド先は Web。Player Settings は Compression Format = Disabled、Decompression Fallback = オフ、Name Files As Hashes = オン、スレッド = オフ。理由は要件定義 7.4 節。変えるときは理由も直す。
-- 公開先の想定は `https://radiann-kswg.github.io/NumberHardwareCalculateEmulator/`。ルート直下のパスを前提にしない。
+- 公開先は `https://radiann-kswg.github.io/NumberHardwareCalculateEmulator/`。ルート直下のパスを前提にしない。
 - `.meta` は Unity に作らせる。同じ Editor を複数の作業者が同時に操作しない。
 
 ## Git
@@ -28,7 +28,7 @@ NumHwCP8x2 の論理モデルを Web ブラウザで動かす Unity アプリ。
 - Claude は `develop` で作業し、内容ごとにコミットする。
 - origin は公開リポジトリ [radiann-kswg/NumberHardwareCalculateEmulator](https://github.com/radiann-kswg/NumberHardwareCalculateEmulator)。既定ブランチは `main`。push した内容は誰でも読める。
 - push、`main` への反映、Pages の公開は、所有者がその都度指示したときだけ行う。強制 push はしない。
-- ビルドの出力はコミットしない。Git LFS は使わない。
+- ビルドの出力は `main` と `develop` にコミットしない。公開用の `gh-pages` にだけ置く（[公開の手順](docs/PUBLISH.md)）。Git LFS は使わない。
 
 ## 確認
 

@@ -1,6 +1,6 @@
 # 版1の受入手順
 
-[要件定義 v0.7 の8章](REQUIREMENTS.md) に対応する。試験するコミット、日時、Editor とブラウザの版、解像度、結果、失敗した操作と画面を記録する。未実施の項目は合格に数えない。公開の操作はこの手順には含めない。
+[要件定義 v0.7 の8章](REQUIREMENTS.md) に対応する。試験するコミット、日時、Editor とブラウザの版、解像度、結果、失敗した操作と画面を記録する。未実施の項目は合格に数えない。公開の操作は [公開の手順](PUBLISH.md) にある。
 
 ## 1　自動試験
 
@@ -49,4 +49,19 @@
 | 1280×720 の 8×7 と 4×3、1920×1080（Chrome・Edge） | 合格。8×7 の 1 ますは約 78 px |
 | Firefox | 統合前の作業中のビルドで、起動・自己診断・8×7 の表示だけ合格。このコミットでは未確認 |
 | 旧版からの更新 | 統合前の作業中のビルドで、手元の配信について合格。Pages では未確認 |
-| Safari、Unity Editor の再生モード、公開先の転送量と応答ヘッダー | 未確認 |
+| Safari、Unity Editor の再生モード | 未確認 |
+
+### 2026-12-31 公開先（`gh-pages` の `a645a63`。`develop` の `789e286` のビルドに `licenses.txt` と、`index.html` からのその参照を加えたもの）
+
+<https://radiann-kswg.github.io/NumberHardwareCalculateEmulator/>、Windows 11。
+
+| 項目 | 結果 |
+|---|---|
+| 起動、自己診断（Chrome・Edge） | 合格。不一致 0、OV 16,384 件と 62,463 件、8 盤。読込失敗とコンソールエラー 0 |
+| 盤を組む、マウスとキーの操作、見本、桁あふれ（Chrome・Edge） | 合格 |
+| 保存と読込、正本形式を正本で実行（Chrome・Edge） | 合格。8 と 15 |
+| 自動保存、開き直し、壊れた内容の保護（Chrome・Edge） | 合格 |
+| 転送量（gzip、本文のみ） | 合計 13.2 MB。`.wasm` 9.93 MB、`.data` 3.16 MB |
+| 応答ヘッダー | `.wasm` は `application/wasm`、`.data` は `application/octet-stream`。どちらも gzip。すべて `Cache-Control: max-age=600` |
+| Firefox、Safari | 未確認 |
+| 旧版からの更新 | 未確認。最初の公開なので旧版が無い。次の更新で確かめる |
