@@ -1,0 +1,6 @@
+{
+    "name": "App",
+    "rootNamespace": "NumberHardware",
+    "references": ["Evaluation"],
+    "autoReferenced": false
+}
