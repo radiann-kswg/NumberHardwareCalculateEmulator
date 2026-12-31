@@ -11,7 +11,7 @@
 | [screen-layout.png](screen-layout.png) | `Main` | 版 1 の画面の構成（案）。種別、盤、選んだタイルの値、状態の欄。表示器の 4 つの状態の見分け方 | [REQUIREMENTS.md](../../REQUIREMENTS.md) 6.3 節 |
 | [unit-footprints.png](unit-footprints.png) | `Footprints` | 2 ます以上のユニットの回転、重なりとはみ出し、MUL8 の長い辺の向きによる盤の大きさの違い（案・審査前） | [REQUIREMENTS.md](../../REQUIREMENTS.md) 6.2 節、[QUESTIONS_FIRMWARE.md](../../QUESTIONS_FIRMWARE.md) A6・A7 |
 
-書き出し: 2026-12-31。
+書き出し: 2026-12-31（配線タイル 3 種に「仮」の印を付け、screen-layout を更新）。
 
 ## 図の約束
 
