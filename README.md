@@ -2,7 +2,7 @@
 
 タイルの並べ方と向きがそのまま計算式になるハードウェア計算機 NumHwCP8x2 を、Web ブラウザの画面上で組んで動かすための Unity アプリです。GitHub Pages での動作を想定しています。
 
-**現在の状態: 版 1 を実装中です。** 盤の計算、保存形式、編集、マウスで操作する最小の画面まで動きます。Web ではファイルの保存と読込、自動保存が使えます。
+**現在の状態: 版 1 を実装中です。** 盤の計算、マウスとキーボードでの編集、ファイルの保存と読込、自動保存が動きます。受入試験はこれからです。
 
 - [要件定義](docs/REQUIREMENTS.md)
 - [ファームウェア開発への確認項目](docs/QUESTIONS_FIRMWARE.md)
@@ -18,7 +18,7 @@ Unity 6000.3.25f1（Web Build Support つき）で、このフォルダを開き
 
 - 取り込み: `git submodule update --init canon` の後、`git -C canon submodule update --init structure`。
 - テスト: `bash tools/unity.sh test`（EditMode）。Web ビルド: `bash tools/unity.sh build`（出力は `Build/NumberHardwareCalculateEmulator/`）。どちらも、このプロジェクトを Unity で開いていないときに動かす。
-- ビルドの確認: `Build/` を HTTP サーバーで配り、`/NumberHardwareCalculateEmulator/` を開く。
+- ビルドの確認: `Build/` を HTTP サーバーで配り、`/NumberHardwareCalculateEmulator/` を開く。末尾に `?selftest` を付けると期待値との照合、`?wide` を付けると 8×7 の試験用の盤で始まる。
 - 期待値の作り直し: `node tools/make-expected.mjs`。
 
 ## ライセンス

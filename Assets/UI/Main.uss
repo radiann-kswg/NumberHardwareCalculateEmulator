@@ -43,6 +43,8 @@
     color: rgb(20, 42, 74);
 }
 
+.samples:focus > .unity-base-field__input, .value:focus > .unity-base-field__input { border-width: 2px; }
+
 .palette { width: 146px; flex-shrink: 0; padding: 10px 0 0 14px; }
 .kind { margin: 0 0 6px 0; padding: 5px 8px; height: 56px; justify-content: center; align-items: center; }
 .kind:focus { margin: 0 0 6px 0; }
@@ -64,6 +66,7 @@
 }
 .tile--selected { background-color: rgb(255, 255, 255); }
 .ring { position: absolute; border-width: 3px; border-color: rgb(31, 92, 153); border-radius: 4px; }
+.board:focus > .ring--here { border-width: 5px; }
 .ring--bad { border-color: rgb(176, 32, 32); }
 .tile__name { position: absolute; left: 8px; top: 6px; font-size: 13px; color: rgb(75, 97, 122); }
 .tile__seen { position: absolute; left: 8px; bottom: 6px; font-size: 12px; }
@@ -95,8 +98,11 @@
 .detail__row { flex-direction: row; align-items: center; min-height: 28px; }
 .detail__label { width: 86px; }
 .detail__dec { width: 54px; font-size: 18px; -unity-text-align: middle-right; margin-right: 10px; }
-.detail__actions { flex-direction: row; margin-top: 10px; }
-.detail__heading { margin-top: 14px; }
+.detail__actions { flex-direction: row; margin: 10px -2px 0 -2px; }
+.detail__actions > .button { margin: 0 2px; padding: 5px 8px; }
+.detail__actions > .button:focus { margin: -1px 1px; }
+.note { font-size: 12px; white-space: normal; margin-top: 6px; }
+.detail__heading { margin-top: 10px; margin-bottom: 4px; font-size: 12px; white-space: normal; }
 .detail__faults { flex-grow: 1; flex-shrink: 1; }
 .detail__fault { white-space: normal; color: rgb(176, 32, 32); margin-bottom: 4px; }
 .value { width: 90px; height: 28px; margin: 0; }

@@ -29,22 +29,27 @@ namespace NumberHardware
         Label message;
         Cell cursor;
         Kind? armed;
+        // U9 の確認用。?wide を付けて開くと、盤だけを 8×7 にして始める。自動保存は使わない
+        static bool wide => Application.absoluteURL.EndsWith("?wide");
         readonly Dictionary<Kind, Button> kinds = new Dictionary<Kind, Button>();
 
         void OnEnable()
         {
             root = GetComponent<UIDocument>().rootVisualElement;
-            editor = new BoardEditor(Shapes.Parse(Resources.Load<TextAsset>("shapes").text));
+            var table = Resources.Load<TextAsset>("shapes").text;
+            if (wide) table = System.Text.RegularExpressions.Regex.Replace(table, "\"columns\": \\d+,(\\s*)\"rows\": \\d+", "\"columns\": 8,$1\"rows\": 7");
+            editor = new BoardEditor(Shapes.Parse(table));
+            if (wide) root.Q<Label>("name").text += "（試験用の 8×7）";
             message = root.Q<Label>("message");
-            board = new BoardView(root.Q("board"), Click);
+            board = new BoardView(root.Q("board"));
             root.Q("board").RegisterCallback<GeometryChangedEvent>(_ => Refresh());
 
             foreach (var (kind, note) in Palette)
             {
-                var button = new Button(() => { armed = armed == kind ? (Kind?)null : kind; Refresh(armed.HasValue ? $"{kind} を置くますを選ぶ" : ""); });
+                var button = new Button(() => { bool off = armed == kind; Cancel(); armed = off ? (Kind?)null : kind; Refresh(armed.HasValue ? $"{kind} を置くますを選ぶ" : ""); });
                 button.AddToClassList("button");
                 button.AddToClassList("kind");
-                button.Add(new Label(kind.ToString()) { pickingMode = PickingMode.Ignore });
+                button.Add(new Label($"{kinds.Count + 1}  {kind}") { pickingMode = PickingMode.Ignore });
                 var small = new Label((editor.Shapes.IsProvisional(kind) ? "仮・" : "") + note) { pickingMode = PickingMode.Ignore };
                 small.AddToClassList("kind__note");
                 button.Add(small);
@@ -52,14 +57,12 @@ namespace NumberHardware
                 kinds[kind] = button;
             }
 
-            root.Q<Button>("clear").clicked += () => Open(Array.Empty<Tile>());
-            root.Q<Button>("undo").clicked += () => { editor.Undo(); Refresh(); };
-            root.Q<Button>("redo").clicked += () => { editor.Redo(); Refresh(); };
+            root.Q<Button>("clear").clicked += () => Replace(() => Open(Array.Empty<Tile>()));
+            root.Q<Button>("undo").clicked += () => Step(false);
+            root.Q<Button>("redo").clicked += () => Step(true);
             root.Q<Button>("left").clicked += () => Edit(t => editor.Rotate(t, -1));
             root.Q<Button>("right").clicked += () => Edit(t => editor.Rotate(t, 1));
             root.Q<Button>("remove").clicked += () => Edit(editor.Remove);
-            root.Q<TextField>("value").RegisterValueChangedCallback(e =>
-                Edit(t => int.TryParse(e.newValue, out int value) ? editor.SetValue(t, value) : Refusal.ValueOutOfRange));
 
             var samples = root.Q<DropdownField>("samples");
             samples.choices = Samples.Select(s => s.label).ToList();
@@ -67,8 +70,10 @@ namespace NumberHardware
             samples.RegisterValueChangedCallback(e =>
             {
                 samples.SetValueWithoutNotify(SampleTitle);
-                Open(Sample(Samples.First(s => s.label == e.newValue).name));
+                var tiles = Sample(Samples.First(s => s.label == e.newValue).name); // e は使い回されるので、確認を待つ前に読む
+                Replace(() => Open(tiles));
             });
+            StartInput();
             StartFiles();
         }
 
@@ -84,32 +89,22 @@ namespace NumberHardware
             warning = version != null && version != editor.Shapes.Version ? "形の表の版が違うため、今の表で再検査" : "";
             cursor = tiles.Length > 0 ? tiles[0].At : default;
             armed = null;
+            moving = null;
+            typing = null;
             Refresh();
-        }
-
-        void Click(Cell cell)
-        {
-            cursor = cell;
-            string text = "";
-            if (armed is Kind kind)
-            {
-                var refusal = editor.Place(new Tile(cell, kind, Side.E));
-                text = Display.Message(refusal);
-                if (refusal == Refusal.None) armed = null;
-            }
-            Refresh(text);
         }
 
         void Edit(Func<Tile, Refusal> edit)
         {
+            Cancel();
             if (editor.At(cursor) is Tile tile) Refresh(Display.Message(edit(tile)));
         }
 
         void Refresh(string text = "")
         {
             var result = Evaluation.Of(editor.Tiles, editor.Shapes);
-            var selected = editor.At(cursor);
-            board.Draw(editor.Shapes, editor.Tiles, result, selected);
+            var selected = moving ?? editor.At(cursor);
+            board.Draw(editor.Shapes, editor.Tiles, result, selected, cursor);
             foreach (var pair in kinds) pair.Value.EnableInClassList("kind--armed", armed == pair.Key);
             root.Q<Button>("undo").SetEnabled(editor.CanUndo);
             root.Q<Button>("redo").SetEnabled(editor.CanRedo);
@@ -137,7 +132,7 @@ namespace NumberHardware
             root.Q<Label>("title").text = $"{cursor}  空き";
             if (!(selected is Tile tile)) return;
             root.Q<Label>("title").text = $"{tile.At}  {tile.Kind}  {Display.SideName(tile.Facing)}向き";
-            root.Q<TextField>("value").SetValueWithoutNotify(tile.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (typing == null) field.SetValueWithoutNotify(tile.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
             foreach (var port in editor.Shapes.Place(tile).Ports)
             {
                 var shown = Display.Port(result, tile, port.Name);

@@ -13,10 +13,12 @@ namespace NumberHardware
         const float Head = 22, Side = 24, Gap = 6;
 
         readonly VisualElement root;
-        readonly Action<Cell> clicked;
         float size;
 
-        public BoardView(VisualElement root, Action<Cell> clicked) { this.root = root; this.clicked = clicked; }
+        public BoardView(VisualElement root) => this.root = root;
+
+        /// <summary>位置のあるます。盤の外なら、盤に無いますを返す。</summary>
+        public Cell CellAt(Vector2 at) => new Cell(Mathf.FloorToInt((at.x - Side) / (size + Gap)), Mathf.FloorToInt((at.y - Head) / (size + Gap)));
 
         Rect Area(Cell at, int w = 1, int h = 1) => new Rect(Side + at.X * (size + Gap), Head + at.Y * (size + Gap), w * (size + Gap) - Gap, h * (size + Gap) - Gap);
 
@@ -47,7 +49,7 @@ namespace NumberHardware
             return label;
         }
 
-        public void Draw(Shapes shapes, IReadOnlyList<Tile> tiles, Evaluation result, Tile? selected)
+        public void Draw(Shapes shapes, IReadOnlyList<Tile> tiles, Evaluation result, Tile? selected, Cell cursor)
         {
             root.Clear();
             var space = root.contentRect;
@@ -56,16 +58,14 @@ namespace NumberHardware
 
             for (int x = 0; x < shapes.Columns; x++) Put(root, new Label(new Cell(x, 0).ToString().Substring(0, 1)), new Rect(Area(new Cell(x, 0)).x, 0, size, Head), "axis");
             for (int y = 0; y < shapes.Rows; y++) Put(root, new Label((y + 1).ToString()), new Rect(0, Area(new Cell(0, y)).y, Side, size), "axis");
-            for (int y = 0; y < shapes.Rows; y++) for (int x = 0; x < shapes.Columns; x++)
-            {
-                var cell = new Cell(x, y);
-                Put(root, new VisualElement(), Area(cell), "cell").RegisterCallback<ClickEvent>(_ => clicked(cell));
-            }
+            for (int y = 0; y < shapes.Rows; y++) for (int x = 0; x < shapes.Columns; x++) Put(root, new VisualElement(), Area(new Cell(x, y)), "cell");
 
             var bad = result.Diagnostics.Where(d => d.At.HasValue).Select(d => d.At.Value).ToHashSet();
             foreach (var tile in tiles) DrawTile(shapes, tile, result, selected);
             foreach (var tile in tiles) if (shapes.Place(tile).Cells.Any(bad.Contains)) Ring(shapes, tile, true);
             if (selected is Tile chosen) Ring(shapes, chosen, false);
+            if (shapes.Contains(cursor) && !(selected is Tile held && shapes.Place(held).Cells.Contains(cursor)))
+                Put(root, new VisualElement { pickingMode = PickingMode.Ignore }, Area(cursor), "ring").AddToClassList("ring--here");
             if (size < 100) { DrawFaults(result); return; } // 小さいますでは、値は選んだタイルの欄で読む
 
             foreach (var link in result.Links)
@@ -99,7 +99,6 @@ namespace NumberHardware
             var area = Area(tile.At, print.W, print.H);
             var box = Put(root, new VisualElement(), area, "tile");
             box.EnableInClassList("tile--selected", selected.Equals(tile));
-            box.RegisterCallback<ClickEvent>(_ => clicked(tile.At));
 
             // 線は枠の外側の寸法で描くので、枠を持たない子に任せる
             var wires = Put(box, new VisualElement { pickingMode = PickingMode.Ignore }, new Rect(0, 0, area.width, area.height), "axis");
@@ -141,7 +140,7 @@ namespace NumberHardware
                 pen.Stroke();
             };
 
-            Text(box, tile.Kind + (shapes.IsProvisional(tile.Kind) ? "（仮）" : ""), "tile__name");
+            if (size >= 100 || tile.Kind != Kind.DISPLAY16) Text(box, tile.Kind + (shapes.IsProvisional(tile.Kind) ? "（仮）" : ""), "tile__name");
             if (tile.Kind == Kind.ADD8 || tile.Kind == Kind.MUL8)
             {
                 Center(box, tile.Kind == Kind.ADD8 ? "+" : "×", Around(hub, 48, 40));
@@ -163,7 +162,7 @@ namespace NumberHardware
         void Ring(Shapes shapes, Tile tile, bool isBad)
         {
             var print = shapes.Place(tile);
-            Put(root, new VisualElement { pickingMode = PickingMode.Ignore }, Area(tile.At, print.W, print.H), "ring").EnableInClassList("ring--bad", isBad);
+            Put(root, new VisualElement { pickingMode = PickingMode.Ignore }, Area(tile.At, print.W, print.H), "ring").AddToClassList(isBad ? "ring--bad" : "ring--here");
         }
 
         static Label Center(VisualElement box, string text, Rect rect) => Put(box, new Label(text) { pickingMode = PickingMode.Ignore }, rect, "tile__center");

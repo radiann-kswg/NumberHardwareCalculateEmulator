@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -12,6 +13,9 @@ namespace NumberHardware
         IReadOnlyList<Tile> saved;
         string warning;
         bool storageAvailable = true;
+        IReadOnlyList<Tile> kept = Array.Empty<Tile>(); // ファイルにある盤
+        Action pending;
+        bool started;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] static extern string BoardRead();
@@ -43,22 +47,25 @@ namespace NumberHardware
 
         void StartFiles()
         {
-            root.Q<Button>("save").clicked += () => Download("board.json", BoardFile.Save(editor.Tiles, editor.Shapes.Version));
-            root.Q<Button>("export").clicked += () => Download("tiles.json", BoardFile.Export(editor.Tiles));
+            root.Q<Button>("save").clicked += () => { if (Download("board.json", BoardFile.Save(editor.Tiles, editor.Shapes.Version))) kept = editor.Tiles; };
+            root.Q<Button>("export").clicked += () => { if (Download("tiles.json", BoardFile.Export(editor.Tiles))) kept = editor.Tiles; };
             root.Q<Button>("open").clicked += () => BoardChoose(gameObject.name);
             root.Q<Button>("discard").clicked += Resume;
             root.Q<Button>("recover").clicked += () => { if (Download("recovery.json", null)) Resume(); };
             root.Q<Button>("license").clicked += () => Show(root.Q("licensePanel"), true);
             root.Q<Button>("closeLicense").clicked += () => Show(root.Q("licensePanel"), false);
             root.Q<Label>("licenseText").text = Resources.Load<TextAsset>("NotoSansJP-OFL").text;
-            var raw = BoardRead();
-            storageAvailable = raw != null;
+            root.Q<Button>("replace").clicked += () => { var open = pending; pending = null; Show(root.Q("confirm"), false); open?.Invoke(); area.Focus(); };
+            root.Q<Button>("keep").clicked += () => { pending = null; Show(root.Q("confirm"), false); area.Focus(); };
+            var raw = wide ? "-" : BoardRead();
+            storageAvailable = raw != null && !wide;
             bool first = raw == null || raw == "-";
             autosave = new Autosave(() => first ? null : raw.Substring(1), text => storageAvailable = BoardWrite(text) != 0);
             var opened = autosave.Start();
             Show(root.Q("recovery"), opened.Error != null);
             if (opened.Error != null) root.Q<Label>("reason").text = "自動保存を停止中。読めない理由　" + opened.Error;
             Open(first ? Sample("board-pair") : opened.Tiles, opened.Shapes);
+            started = true;
         }
 
         void Resume()
@@ -67,6 +74,15 @@ namespace NumberHardware
             Show(root.Q("recovery"), false);
             saved = null;
             Refresh();
+        }
+
+        // 開くと履歴も消えるので、ファイルにも見本にも無い盤は、捨てる前に尋ねる
+        void Replace(Action open)
+        {
+            if (editor.Tiles.Count == 0 || editor.Tiles.SequenceEqual(kept) || Samples.Any(s => Sample(s.name).SequenceEqual(editor.Tiles))) { open(); return; }
+            pending = open;
+            Show(root.Q("confirm"), true);
+            root.Q<Button>("keep").Focus();
         }
 
         bool Download(string name, string text)
@@ -82,7 +98,7 @@ namespace NumberHardware
         {
             var file = BoardFile.Open(text);
             if (file.Error != null) { message.text = "開けない　" + file.Error; return; }
-            Open(file.Tiles, file.Shapes);
+            Replace(() => { Open(file.Tiles, file.Shapes); kept = editor.Tiles; });
         }
 
         [UnityEngine.Scripting.Preserve]
@@ -90,11 +106,12 @@ namespace NumberHardware
 
         void SaveChanges()
         {
-            if (saved != editor.Tiles && storageAvailable)
+            // 開いただけでは書き戻さない。形の表の版が違うという警告を、編集するまで残すため
+            if (started && saved != editor.Tiles && storageAvailable)
                 autosave.Store(editor.Tiles, editor.Shapes.Version);
             saved = editor.Tiles;
             root.Q<Label>("storage").text = !storageAvailable ? "自動保存が使えない。ファイルに保存する" :
-                autosave.Unreadable != null ? "自動保存を停止中" : "残したい盤はファイルに保存";
+                autosave.Unreadable != null ? "自動保存を停止中" : "自動保存は、ブラウザの都合で消えることがある。残したい盤はファイルに保存する。";
         }
     }
 }

@@ -2,7 +2,7 @@
     <ui:Style src="Main.uss" />
     <ui:VisualElement name="screen" class="screen">
         <ui:VisualElement class="bar">
-            <ui:Label text="NumHwCP8x2 エミュレータ" class="title" />
+            <ui:Label name="name" text="NumHwCP8x2 エミュレータ" class="title" />
             <ui:Button name="clear" text="新しい盤" class="button" />
             <ui:DropdownField name="samples" class="samples" />
             <ui:Button name="undo" text="元に戻す" class="button" />
@@ -17,6 +17,11 @@
             <ui:Button name="recover" text="そのまま書き出す" class="button" />
             <ui:Button name="discard" text="捨てる" class="button" />
         </ui:VisualElement>
+        <ui:VisualElement name="confirm" class="bar" style="display: none;">
+            <ui:Label text="いまの盤はファイルに保存していない。開くと盤と操作の履歴が消え、元に戻せない。" class="status__message" />
+            <ui:Button name="keep" text="やめる" class="button" />
+            <ui:Button name="replace" text="捨てて開く" class="button" />
+        </ui:VisualElement>
         <ui:VisualElement class="body">
             <ui:VisualElement name="palette" class="palette" />
             <ui:VisualElement name="board" class="board" />
@@ -24,17 +29,19 @@
                 <ui:Label name="title" class="detail__title" />
                 <ui:VisualElement name="valueRow" class="detail__row">
                     <ui:Label text="値" class="detail__label" />
-                    <ui:TextField name="value" class="value" is-delayed="true" max-length="5" />
+                    <ui:TextField name="value" class="value" max-length="5" />
                 </ui:VisualElement>
                 <ui:VisualElement name="ports" />
                 <ui:VisualElement name="actions" class="detail__actions">
                     <ui:Button name="left" text="左へ回す" class="button" />
                     <ui:Button name="right" text="右へ回す" class="button" />
+                    <ui:Button name="move" text="動かす" class="button" />
                     <ui:Button name="remove" text="消す" class="button" />
                 </ui:VisualElement>
-                <ui:Label name="faultsTitle" text="つなぎの誤り" class="detail__heading" />
+                <ui:Label name="faultsTitle" text="つなぎの誤り　1 件でもある間は、盤の全部の値を消す。正本のモデルに合わせた扱いで、実物の動きではない。" class="detail__heading" />
                 <ui:ScrollView name="faults" class="detail__faults" />
-                <ui:Label name="storage" class="kind__note" />
+                <ui:Label text="矢印 ますを選ぶ　1〜8 置く　M 動かす　Enter 決める・値を入れる　R／Shift+R 右／左へ回す　Delete 消す　Ctrl+Z／Ctrl+Y 戻す／やり直す　Esc やめる" class="note" />
+                <ui:Label name="storage" class="note" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement class="bar status">

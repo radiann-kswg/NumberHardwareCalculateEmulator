@@ -17,6 +17,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color:
 <script src="Build/{{{ LOADER_FILENAME }}}"></script>
 <script>
 const loading = document.getElementById('loading'), canvas = document.getElementById('canvas');
+// 画面のボタンは canvas の中にあるので、Tab で canvas の外へ出さない。ブラウザへ移るには F6 か Ctrl+L を使える
+canvas.addEventListener('keydown', e => { if (e.key === 'Tab') e.preventDefault(); });
 const fail = reason => { loading.hidden = false; loading.style.display = ''; loading.textContent = '開始できない: ' + reason; };
 if (typeof createUnityInstance === 'undefined') fail('ファイルを読み込めない。ページを再読み込みする');
 else createUnityInstance(canvas, {
