@@ -73,20 +73,24 @@ namespace NumberHardware
 
         static Shapes Read(JObject root)
         {
-            var table = new Shapes { Version = (string)root["version"], Columns = (int)root["columns"], Rows = (int)root["rows"] };
+            Require(root["version"]?.Type == JTokenType.String, "版が文字列でない");
+            var table = new Shapes { Version = (string)root["version"], Columns = Integer(root["columns"]), Rows = Integer(root["rows"]) };
             Require(!string.IsNullOrEmpty(table.Version), "版が無い");
             Require(table.Columns >= 1 && table.Columns <= 26 && table.Rows >= 1 && table.Rows <= 99, "盤の列数か行数が範囲の外");
             foreach (var entry in (JObject)root["kinds"])
             {
                 Require(Terminals.Keys.Any(k => k.ToString() == entry.Key), "知らない種別 " + entry.Key);
                 var kind = (Kind)Enum.Parse(typeof(Kind), entry.Key);
-                var shape = new Shape { W = (int)entry.Value["w"], H = (int)entry.Value["h"], Provisional = (bool)entry.Value["provisional"] };
+                Require(entry.Value["provisional"]?.Type == JTokenType.Boolean, kind + " の仮表示が真偽値でない");
+                Require(entry.Value["ports"] is JArray, kind + " の端子が配列でない");
+                var shape = new Shape { W = Integer(entry.Value["w"]), H = Integer(entry.Value["h"]), Provisional = (bool)entry.Value["provisional"] };
                 Require(shape.W >= 1 && shape.H >= 1, kind + " の寸法が 1 より小さい");
                 shape.Ports = entry.Value["ports"].Select(p =>
                 {
+                    Require(p is JArray row && row.Count == 5, kind + " の端子は 5 項目が必要");
                     string side = (string)p[4];
                     Require(side == "N" || side == "E" || side == "S" || side == "W", kind + " の端子の辺");
-                    return new Port((string)p[0], (string)p[1] == "out", new Cell((int)p[2], (int)p[3]), (Side)Enum.Parse(typeof(Side), side));
+                    return new Port((string)p[0], (string)p[1] == "out", new Cell(Integer(p[2]), Integer(p[3])), (Side)Enum.Parse(typeof(Side), side));
                 }).ToArray();
                 var names = entry.Value["ports"].Select(p => p[0] + " " + p[1]).OrderBy(s => s, StringComparer.Ordinal);
                 Require(string.Join(",", names) == Terminals[kind], kind + " の端子名か入出力が違う");
@@ -101,6 +105,13 @@ namespace NumberHardware
             }
             Require(table.kinds.Count == Terminals.Count, "8 種がそろっていない");
             return table;
+        }
+
+        // JToken の数値キャストは小数や真偽値も整数に変換するため、先に型を検査する。
+        static int Integer(JToken token)
+        {
+            Require(token?.Type == JTokenType.Integer, "寸法・座標は整数が必要");
+            return (int)token;
         }
 
         static void Require(bool ok, string reason) { if (!ok) throw new FormatException("形の表: " + reason); }

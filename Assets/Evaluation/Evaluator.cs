@@ -90,7 +90,8 @@ namespace NumberHardware
             {
                 if (owners[port.Cell] == Contested || !shapes.Contains(port.Cell)) continue;
                 var next = port.Cell.Step(port.Side);
-                if (!owners.TryGetValue(next, out int other))
+                // 表を小さくする前の盤には、現在の盤の外にもタイルが残りうる。
+                if (!shapes.Contains(next) || !owners.TryGetValue(next, out int other))
                 {
                     found.Add(new Diagnostic(shapes.Contains(next) ? Reason.PortToEmpty : Reason.PortOffBoard, port.Cell, port.Side, port.Name));
                     continue;
